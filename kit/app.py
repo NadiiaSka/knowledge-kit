@@ -70,6 +70,9 @@ class App:
         count = len(library.get("documents", []))
         body = (
             f'<div class="card"><p><strong>{count} documents</strong> in your library.</p></div>'
+            '<form action="/ingest" method="post">'
+            '<button type="submit">Ingest</button>'
+            "</form>"
             "<p>Each feature in the menu is one card from BACKLOG.md. "
             'See <a href="/help">Help</a> for how to add a feature.</p>'
         )
