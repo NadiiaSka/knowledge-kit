@@ -4,7 +4,7 @@ from pathlib import Path
 
 from kit.app import App, Request
 from kit.config import Config
-from kit.core import library
+from kit.core import library, store
 
 
 class LibraryTest(unittest.TestCase):
@@ -36,6 +36,37 @@ class LibraryTest(unittest.TestCase):
         documents = library.ingest(self.config)
 
         self.assertEqual(len(documents), 2)
+
+    def test_passages_keep_document_section_and_start_line(self):
+        documents = library.ingest(self.config)
+        alpha = next(document for document in documents if document["title"] == "Alpha")
+
+        self.assertEqual(alpha["passages"], [{
+            "text": "# Alpha one two three",
+            "document_id": alpha["id"],
+            "section": "Alpha",
+            "line": 1,
+        }])
+
+    def test_legacy_library_is_reingested_with_citations(self):
+        store.save(self.data_dir, "library", {
+            "documents": [{
+                "id": "legacy",
+                "title": "Old",
+                "path": "old.md",
+                "passages": ["old passage"],
+            }]
+        })
+
+        library.ensure_citations(self.config)
+
+        documents = library.list_all(self.config)
+        self.assertEqual(len(documents), 2)
+        self.assertTrue(all(
+            isinstance(passage, dict) and {"document_id", "section", "line"} <= passage.keys()
+            for document in documents
+            for passage in document["passages"]
+        ))
 
     def test_add_get_list_and_remove(self):
         document = {"id": "one", "title": "One", "path": "one.md", "passages": ["one"]}

@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from kit.core import store
-from kit.core.passages import split_passages
+from kit.core.passages import OVERLAP, SIZE
 
 
 def _config_or_paths(first: Any = None, second: Any = None) -> tuple[Path, Path | None]:
@@ -146,6 +146,55 @@ def _document_id(path: Path) -> str:
     return hashlib.sha1(key.encode("utf-8")).hexdigest()
 
 
+def _passages_with_citations(text: str, document_id: str) -> list[dict]:
+    words = []
+    section = ""
+    for line_number, line in enumerate(text.splitlines(), start=1):
+        heading = re.match(r"^\s*#{1,6}\s+(.+?)\s*#*\s*$", line)
+        if heading:
+            section = heading.group(1).strip()
+        for word in line.split():
+            words.append((word, line_number, section))
+
+    if not words:
+        return []
+
+    passages = []
+    start = 0
+    while start < len(words):
+        end = min(start + SIZE, len(words))
+        passages.append(
+            {
+                "text": " ".join(word for word, _, _ in words[start:end]),
+                "document_id": document_id,
+                "section": words[start][2],
+                "line": words[start][1],
+            }
+        )
+        if end == len(words):
+            break
+        start = end - OVERLAP
+    return passages
+
+
+def has_citations(data_dir: Any = Path("data")) -> bool:
+    """Return whether every stored passage has its C04 citation metadata."""
+    data_dir = _data_dir(data_dir)
+    if not (data_dir / "library.json").is_file():
+        return False
+    for document in _load(data_dir).get("documents", []):
+        for passage in document.get("passages", []):
+            if not isinstance(passage, dict) or not {"document_id", "section", "line"} <= passage.keys():
+                return False
+    return True
+
+
+def ensure_citations(config: Any) -> None:
+    """Reingest the configured source library when stored passages predate citations."""
+    if not has_citations(config):
+        ingest(config)
+
+
 def ingest(library_dir: Any = None, data_dir: Any = None) -> list[dict]:
     """Read markdown and text files below library_dir into data/library.json."""
     if hasattr(library_dir, "library_dir") and hasattr(library_dir, "data_dir"):
@@ -175,8 +224,8 @@ def ingest(library_dir: Any = None, data_dir: Any = None) -> list[dict]:
             "id": _document_id(path),
             "title": _title(text, path),
             "path": stored_path,
-            "passages": split_passages(text),
         }
+        document["passages"] = _passages_with_citations(text, document["id"])
         by_path[stored_path] = document
 
     documents = list(by_path.values())

@@ -9,6 +9,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from kit.app import App, Request
 from kit.config import load_config
+from kit.core import library
 
 MAX_FORM_BYTES = 5_000_000
 
@@ -52,6 +53,7 @@ def main(argv: list[str]) -> int:
     args = parser.parse_args(argv)
 
     config = load_config(args.config)
+    library.ensure_citations(config)
     port = args.port or config.port
     try:
         server = ThreadingHTTPServer(("127.0.0.1", port), make_handler(App(), config))

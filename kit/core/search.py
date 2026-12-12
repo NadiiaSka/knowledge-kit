@@ -73,26 +73,49 @@ def search(query: str, documents: list[dict] | Iterable[str], limit: int = 10) -
     if isinstance(documents, dict):
         documents = documents.get("documents", [])
 
-    flat_documents: list[tuple[str, str]] = []
+    flat_documents: list[dict] = []
     for item in documents:
         if isinstance(item, str):
-            flat_documents.append(("Document", item))
+            flat_documents.append({"title": "Document", "passage": item})
             continue
         title = item.get("title", "Document")
         passages = item.get("passages", [])
         for passage in passages:
-            flat_documents.append((title, passage))
+            if isinstance(passage, dict):
+                flat_documents.append(
+                    {
+                        "title": title,
+                        "passage": passage.get("text", ""),
+                        "document_id": passage.get("document_id", item.get("id")),
+                        "section": passage.get("section", ""),
+                        "line": passage.get("line"),
+                    }
+                )
+            else:
+                flat_documents.append(
+                    {
+                        "title": title,
+                        "passage": passage,
+                        "document_id": item.get("id"),
+                        "section": "",
+                        "line": None,
+                    }
+                )
 
-    corpus = [passage for _, passage in flat_documents]
+    corpus = [item["passage"] for item in flat_documents]
     results = []
-    for title, passage in flat_documents:
+    for item in flat_documents:
+        passage = item["passage"]
         score = keyword_score(query, passage, corpus)
         if score > 0:
             results.append({
-                "title": title,
+                "title": item["title"],
                 "score": score,
                 "passage": passage,
                 "text": passage,
+                "document_id": item.get("document_id"),
+                "section": item.get("section", ""),
+                "line": item.get("line"),
             })
 
     results.sort(key=lambda result: (-result["score"], result["title"], result["passage"]))

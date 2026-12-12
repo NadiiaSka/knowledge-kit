@@ -22,9 +22,18 @@ def handle(request):
 
     parts = ['<div class="card">']
     for result in results:
+        section = result["section"]
+        line = result["line"]
+        location = (
+            f"{result['title']} > {section}, line {line}"
+            if section
+            else f"{result['title']} > line {line}"
+            if line is not None
+            else result["title"]
+        )
         parts.append(
             "<article>"
-            f"<h2>{html.escape(result['title'])}</h2>"
+            f"<h2>{html.escape(location)}</h2>"
             f"<p><strong>Score:</strong> {result['score']:.6f}</p>"
             f"<p>{html.escape(result['passage'])}</p>"
             "</article>"
