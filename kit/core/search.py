@@ -89,6 +89,7 @@ def search(query: str, documents: list[dict] | Iterable[str], limit: int = 10) -
                         "document_id": passage.get("document_id", item.get("id")),
                         "section": passage.get("section", ""),
                         "line": passage.get("line"),
+                        "path": item.get("path"),
                     }
                 )
             else:
@@ -99,6 +100,7 @@ def search(query: str, documents: list[dict] | Iterable[str], limit: int = 10) -
                         "document_id": item.get("id"),
                         "section": "",
                         "line": None,
+                        "path": item.get("path"),
                     }
                 )
 
@@ -116,6 +118,7 @@ def search(query: str, documents: list[dict] | Iterable[str], limit: int = 10) -
                 "document_id": item.get("document_id"),
                 "section": item.get("section", ""),
                 "line": item.get("line"),
+                "path": item.get("path"),
             })
 
     results.sort(key=lambda result: (-result["score"], result["title"], result["passage"]))

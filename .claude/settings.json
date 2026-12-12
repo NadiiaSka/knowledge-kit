@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Edit(/**)",
+      "Bash(python -m unittest)",
+      "Bash(python -m unittest *)",
+      "Bash(python3 -m unittest)",
+      "Bash(python3 -m unittest *)"
+    ],
+    "deny": [
+      "Bash(git push)",
+      "Bash(git push *)"
+    ]
+  }
+}

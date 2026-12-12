@@ -1,5 +1,8 @@
 """Search the ingested library by keyword."""
 
+import re
+from pathlib import Path
+
 from kit import html
 from kit.core import library, search
 
@@ -22,8 +25,7 @@ def handle(request):
 
     parts = ['<div class="card">']
     for result in results:
-        section = result["section"]
-        line = result["line"]
+        section, line = _citation(result, query)
         location = (
             f"{result['title']} > {section}, line {line}"
             if section
@@ -41,6 +43,24 @@ def handle(request):
     parts.append("</div>")
     body += "".join(parts)
     return html.page(request, "Search", body)
+
+
+def _citation(result: dict, query: str) -> tuple[str, int | None]:
+    path = result.get("path")
+    if path:
+        try:
+            lines = Path(path).read_text(encoding="utf-8", errors="replace").splitlines()
+        except OSError:
+            lines = []
+        terms = set(re.findall(r"[^\W_]+", query.lower(), flags=re.UNICODE))
+        section = ""
+        for line_number, text in enumerate(lines, start=1):
+            heading = re.match(r"^\s*#{1,6}\s+(.+?)\s*#*\s*$", text)
+            if heading:
+                section = heading.group(1).strip()
+            if terms and terms.intersection(re.findall(r"[^\W_]+", text.lower(), flags=re.UNICODE)):
+                return section, line_number
+    return result["section"], result["line"]
 
 
 def _form(query: str) -> str:
