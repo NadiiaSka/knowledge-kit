@@ -89,6 +89,23 @@ def add(document: dict, data_dir: Any = Path("data")) -> dict:
     return document
 
 
+def add_text(text: str, title: str, path: str, data_dir: Any = Path("data")) -> dict:
+    """Add a text document with generated passages and citation metadata."""
+    document_id = hashlib.sha1(path.encode("utf-8")).hexdigest()
+    passages = _passages_with_citations(text, document_id)
+    document = {
+        "id": document_id,
+        "title": title,
+        "path": path,
+        "passages": passages,
+        "citations": [
+            {"doc_id": passage["document_id"], "section": passage["section"], "line": passage["line"]}
+            for passage in passages
+        ],
+    }
+    return add(document, data_dir)
+
+
 def get(document_id: str, data_dir: Any = Path("data")) -> dict | None:
     """Get a document by id."""
     if hasattr(document_id, "data_dir") and isinstance(data_dir, str):
@@ -220,6 +237,8 @@ def ingest(library_dir: Any = None, data_dir: Any = None) -> list[dict]:
             continue
         text = path.read_text(encoding="utf-8", errors="replace")
         stored_path = str(path)
+        if path.parent.name == "imported":
+            stored_path = path.relative_to(library_dir).as_posix()
         document = {
             "id": _document_id(path),
             "title": _title(text, path),
